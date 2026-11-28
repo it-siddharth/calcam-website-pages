@@ -57,6 +57,11 @@
   100% { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes section-nav-icon-appear {
+  0%, 55% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
 :root {
   --dropdown-open-dur: 420ms;
   --dropdown-close-dur: 180ms;
@@ -82,9 +87,13 @@
 .section-nav.is-visible .section-nav__top {
   animation: section-nav-pill-emerge 650ms cubic-bezier(.22, 1, .36, 1) both;
 }
-.section-nav.is-visible .section-nav__trigger > span,
+.section-nav.is-visible .section-nav__count,
+.section-nav.is-visible .section-nav__current,
 .section-nav.is-visible .section-nav__top > span {
   animation: section-nav-text-appear 720ms ease-out both;
+}
+.section-nav.is-visible .section-nav__chevron {
+  animation: section-nav-icon-appear 720ms ease-out both;
 }
 .section-nav__trigger {
   display: flex;

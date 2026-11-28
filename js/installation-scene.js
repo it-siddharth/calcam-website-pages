@@ -417,7 +417,11 @@ function setupAnchorPoints() {
       event.stopPropagation();
       const next = button.dataset.tourNext;
       if (next === 'finish') closeAnchorPanel();
-      else focusOnAnchor(next);
+      else {
+        const openedWithKeyboard = event.detail === 0;
+        if (!openedWithKeyboard) button.blur();
+        focusOnAnchor(next, openedWithKeyboard);
+      }
     });
   });
   
@@ -540,7 +544,7 @@ function updateAnchorIndicators() {
   });
 }
 
-function focusOnAnchor(anchorKey) {
+function focusOnAnchor(anchorKey, focusPanelTitle = false) {
   const anchor = anchorPoints[anchorKey];
   if (!anchor) return;
   
@@ -619,7 +623,9 @@ function focusOnAnchor(anchorKey) {
         anchor.panel.style.left = `${panelX}px`;
         anchor.panel.style.top = `${panelY}px`;
         anchor.panel.classList.add('visible');
-        anchor.panel.querySelector('.panel-title')?.focus({ preventScroll: true });
+        if (focusPanelTitle) {
+          anchor.panel.querySelector('.panel-title')?.focus({ preventScroll: true });
+        }
       }
       
       // Sync camera euler for mobile touch controls
