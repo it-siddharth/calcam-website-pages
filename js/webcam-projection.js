@@ -83,7 +83,7 @@ export class WebcamProjection {
    * Initialize webcam capture
    * Must be called after user gesture (browser requirement)
    */
-  async init() {
+  async init(stream = null) {
     if (this.isInitialized || this.isInitializing) {
       return this.isInitialized;
     }
@@ -103,7 +103,7 @@ export class WebcamProjection {
         audio: false
       };
       
-      this.currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+      this.currentStream = stream || await navigator.mediaDevices.getUserMedia(constraints);
       this.video.srcObject = this.currentStream;
       
       // Wait for video to be ready
@@ -124,6 +124,8 @@ export class WebcamProjection {
       
     } catch (error) {
       console.error('❌ WebcamProjection: Failed to initialize:', error);
+      this.currentStream?.getTracks().forEach(track => track.stop());
+      this.currentStream = null;
       this.isInitializing = false;
       return false;
     }

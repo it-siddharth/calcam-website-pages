@@ -9,6 +9,8 @@ const previews = [...document.querySelectorAll('.projection-live[data-wall]')].m
   started: false,
   starting: false
 }));
+let sharedStream = null;
+let cameraStarting = false;
 
 function hash(x, y) {
   let n = Math.imul(x + 1, 374761393) + Math.imul(y + 1, 668265263);
@@ -95,32 +97,52 @@ function draw({ projection, canvas, view }, time) {
   });
 }
 
-async function start(preview) {
-  if (preview.started || preview.starting) return;
-  preview.starting = true;
-  preview.status.textContent = 'Starting webcam projection…';
-  const success = await preview.projection.init();
-  preview.starting = false;
-  if (success) {
-    preview.started = true;
-    preview.view.classList.add('is-active');
-  } else {
-    preview.status.textContent = 'Animated preview · allow camera for your silhouette';
+async function startCamera() {
+  if (cameraStarting || previews.every(preview => preview.started)) return;
+  cameraStarting = true;
+  previews.forEach(preview => {
+    preview.status.textContent = 'Starting webcam projection…';
+    preview.button.disabled = true;
+  });
+  try {
+    // One capture powers both walls. Scrolling never requests camera access.
+    if (!sharedStream?.getVideoTracks().some(track => track.readyState === 'live')) {
+      sharedStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    }
+    await Promise.all(previews.map(async preview => {
+      if (preview.started) return;
+      const success = await preview.projection.init(sharedStream.clone());
+      preview.started = success;
+      preview.view.classList.toggle('is-active', success);
+      if (!success) preview.status.textContent = 'Camera preview unavailable';
+    }));
+  } catch {
+    previews.forEach(preview => {
+      preview.status.textContent = 'Camera unavailable · animated preview';
+    });
+  } finally {
+    cameraStarting = false;
+    previews.forEach(preview => { preview.button.disabled = false; });
   }
 }
 
 if (previews.length) {
+  previews.forEach(preview => {
+    preview.status.textContent = 'Animated preview';
+    preview.button = document.createElement('button');
+    preview.button.type = 'button';
+    preview.button.className = 'projection-live-enable';
+    preview.button.textContent = 'ENABLE LIVE CAMERA';
+    preview.button.addEventListener('click', startCamera);
+    preview.view.append(preview.button);
+  });
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
       const preview = previews.find(item => item.view === entry.target);
       preview.visible = entry.isIntersecting;
-      if (preview.visible) start(preview);
     }
   }, { rootMargin: '200px 0px' });
   previews.forEach(preview => observer.observe(preview.view));
-  const retry = () => previews.filter(item => item.visible && !item.started).forEach(start);
-  document.addEventListener('pointerdown', retry);
-  document.addEventListener('keydown', retry);
   let lastFrame = 0;
   function animate(time) {
     requestAnimationFrame(animate);
@@ -129,5 +151,9 @@ if (previews.length) {
     previews.filter(item => item.visible).forEach(item => draw(item, time));
   }
   requestAnimationFrame(animate);
-  window.addEventListener('pagehide', () => previews.forEach(item => item.projection.dispose()));
+  window.addEventListener('pagehide', () => {
+    previews.forEach(item => item.projection.dispose());
+    sharedStream?.getTracks().forEach(track => track.stop());
+    sharedStream = null;
+  });
 }

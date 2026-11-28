@@ -211,7 +211,9 @@ async function revealWithDither(img, onDone = () => {}) {
   }
 }
 
-const pageImages = document.querySelectorAll('main img:not(.media-cover)');
+// Carousel images are loaded up front and should appear immediately when browsed.
+const pageImages = [...document.querySelectorAll('main img:not(.media-cover)')]
+  .filter(img => !img.closest('.artist-track'));
 if (!reduceMotion.matches && 'IntersectionObserver' in window) {
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
